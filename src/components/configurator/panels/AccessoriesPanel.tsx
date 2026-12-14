@@ -17,10 +17,12 @@ function ToggleRow({
   return (
     <label className="flex items-center justify-between gap-3 cursor-pointer py-0.5">
       <div className="min-w-0">
-        <span className="block text-xs font-medium text-[#F5F5F5] truncate">
+        <span className="block text-xs font-medium text-[var(--text-primary)] truncate">
           {label}
         </span>
-        <span className="block text-[11px] text-[#A1A1AA] truncate">{hint}</span>
+        <span className="block text-[11px] text-[var(--text-secondary)] truncate">
+          {hint}
+        </span>
       </div>
       <button
         type="button"
@@ -28,11 +30,11 @@ function ToggleRow({
         aria-checked={checked}
         onClick={onToggle}
         className={`w-9 h-5 rounded-full transition-colors p-0.5 shrink-0 ${
-          checked ? 'bg-[#D9A66C]' : 'bg-[#353A40]'
+          checked ? 'bg-[var(--accent)]' : 'bg-[var(--border-strong)]'
         }`}
       >
         <span
-          className={`block w-4 h-4 rounded-full bg-[#111315] transition-transform ${
+          className={`block w-4 h-4 rounded-full bg-[var(--bg-sidebar)] transition-transform ${
             checked ? 'ltr:translate-x-4 rtl:-translate-x-4' : 'translate-x-0'
           }`}
         />
@@ -74,7 +76,7 @@ export function AccessoriesPanel() {
           />
 
           {accessories.transactionRiser && (
-            <div className="ps-2 border-s border-[#353A40]">
+            <div className="ps-2 border-s border-[var(--border-default)]">
               <Slider
                 label={t.accessoriesPanel.riserElevation}
                 value={accessories.riserHeightCm}

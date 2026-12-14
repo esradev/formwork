@@ -13,12 +13,12 @@ function CheckRow({
 }) {
   return (
     <label className="flex items-center justify-between gap-2 cursor-pointer py-0.5">
-      <span className="text-xs text-[#A1A1AA]">{label}</span>
+      <span className="text-xs text-[var(--text-secondary)]">{label}</span>
       <input
         type="checkbox"
         checked={checked}
         onChange={onChange}
-        className="w-4 h-4 accent-[#D9A66C] rounded cursor-pointer"
+        className="w-4 h-4 accent-[var(--accent)] rounded cursor-pointer"
       />
     </label>
   );

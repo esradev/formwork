@@ -2,6 +2,7 @@ import { RotateCcw } from 'lucide-react';
 import { NumberInput } from '@/src/components/ui/NumberInput';
 import { Slider } from '@/src/components/ui/Slider';
 import { useTranslation } from '@/src/i18n/useTranslation';
+import { formatCmValue } from '@/src/lib/units';
 import { useConfiguratorStore } from '@/src/store/configuratorStore';
 
 export function FrontPanelsPanel() {
@@ -52,11 +53,7 @@ export function FrontPanelsPanel() {
         min={3}
         max={26}
         step={1}
-        displayValue={
-          unit === 'mm'
-            ? `${geometry.panelDepthCm * 10} ${t.units.mm}`
-            : `${geometry.panelDepthCm} ${t.units.cm}`
-        }
+        displayValue={formatCmValue(geometry.panelDepthCm, unit, t.units)}
         onChange={(v) =>
           updateConfig((draft) => {
             draft.geometry.panelDepthCm = v;
@@ -66,7 +63,7 @@ export function FrontPanelsPanel() {
       />
 
       <div className="space-y-1.5 pt-1">
-        <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
+        <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
           <span>{t.frontPanelsPanel.selectIndividual}</span>
           {overrideCount > 0 && (
             <button
@@ -77,7 +74,7 @@ export function FrontPanelsPanel() {
                   return draft;
                 })
               }
-              className="inline-flex items-center gap-1 text-[#D9A66C] hover:underline"
+              className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
             >
               <RotateCcw className="w-3 h-3" />
               {format(t.frontPanelsPanel.clearCustom, { count: overrideCount })}
@@ -97,10 +94,10 @@ export function FrontPanelsPanel() {
                 onClick={() => setSelectedPart(isSel ? null : id)}
                 className={`py-1.5 text-[11px] font-mono-tabular rounded-sm border transition-colors ${
                   isSel
-                    ? 'border-[#D9A66C] bg-[#D9A66C] text-[#111315] font-semibold'
+                    ? 'border-[var(--accent-border)] bg-[var(--accent)] text-[var(--accent-contrast)] font-semibold'
                     : hasOverride
-                    ? 'border-[#D9A66C]/60 bg-[#D9A66C]/15 text-[#F5F5F5]'
-                    : 'border-[#353A40] bg-[#1B1E21] text-[#A1A1AA] hover:text-[#F5F5F5]'
+                    ? 'border-[var(--accent-border)] bg-[var(--bg-active)] text-[var(--text-primary)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {idx + 1}

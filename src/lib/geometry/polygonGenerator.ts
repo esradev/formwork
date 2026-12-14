@@ -6,6 +6,7 @@ import {
   StructureStyle,
 } from '@/src/types/furniture';
 import {
+  applyWorldBoxUVsAndTangents,
   buildThickPolygonalPlate,
   computePolygonArea,
   mergeFlatGeometries,
@@ -16,6 +17,13 @@ export interface GeneratedFrontPanel {
   geometry: THREE.BufferGeometry;
   centroid: THREE.Vector3;
   normal: THREE.Vector3;
+  faceCenter: THREE.Vector3;
+  faceNormal: THREE.Vector3;
+  faceVertices: [THREE.Vector3, THREE.Vector3, THREE.Vector3];
+  rawVertices: [THREE.Vector3, THREE.Vector3, THREE.Vector3];
+  subFacets?: Array<[THREE.Vector3, THREE.Vector3, THREE.Vector3]>;
+  plateThicknessM: number;
+  inclinationDeg: number;
   widthCm: number;
   heightCm: number;
   areaM2: number;
@@ -31,12 +39,19 @@ export interface GeneratedCountertop {
   thicknessM: number;
   topY: number;
   frontZ: number;
+  outline2DMm: Array<{ x: number; z: number }>;
 }
 
 export interface GeneratedSidePanel {
   geometry: THREE.BufferGeometry;
   center: THREE.Vector3;
   side: 'left' | 'right';
+  faceCenter: THREE.Vector3;
+  faceNormal: THREE.Vector3;
+  faceVertices: THREE.Vector3[];
+  plateThicknessM: number;
+  inclinationDeg: number;
+  supportsBranding: boolean;
 }
 
 export function resolveStructureStyle(config: FurnitureConfig): StructureStyle {
@@ -299,16 +314,105 @@ export function generateFrontPanels(config: FurnitureConfig): GeneratedFrontPane
     const eB = new THREE.Vector3().subVectors(v2, v0);
     const faceNormal = new THREE.Vector3().crossVectors(eA, eB).normalize();
 
+    // Determine exact outer flat face plane (accounting for bevel step-back & gap inset)
+    const effBevelFront = Math.max(0, Math.min(bevelM, Math.min(plateThick * 0.4, 0.018)));
+    let attachFaceNormal = faceNormal.clone();
+    let attachFaceVerts: [THREE.Vector3, THREE.Vector3, THREE.Vector3] = [
+      v0.clone(),
+      v1.clone(),
+      v2.clone(),
+    ];
+
+    if (geometry.foldComplexity >= 2) {
+      const apexBiasX = (rhythmNoise(i, 19) - 0.5) * 0.1 * asym;
+      const apexBiasY = (rhythmNoise(i, 23) - 0.5) * 0.08 * asym;
+      const apexPeakZ = depthM * (0.28 + 0.35 * angleFactor);
+      const apex = new THREE.Vector3()
+        .add(v0)
+        .add(v1)
+        .add(v2)
+        .divideScalar(3);
+      apex.x += apexBiasX;
+      apex.y += apexBiasY;
+      apex.z += apexPeakZ;
+
+      const subPolys: Array<[THREE.Vector3, THREE.Vector3, THREE.Vector3]> = [
+        [v0, v1, apex],
+        [v1, v2, apex],
+        [v2, v0, apex],
+      ];
+      let bestScore = -Infinity;
+      for (const sp of subPolys) {
+        const se1 = new THREE.Vector3().subVectors(sp[1], sp[0]);
+        const se2 = new THREE.Vector3().subVectors(sp[2], sp[0]);
+        const sn = new THREE.Vector3().crossVectors(se1, se2).normalize();
+        const sArea = computePolygonArea(sp);
+        const score = sArea * (0.35 + Math.max(0, sn.z));
+        if (score > bestScore) {
+          bestScore = score;
+          attachFaceNormal = sn;
+          attachFaceVerts = [sp[0].clone(), sp[1].clone(), sp[2].clone()];
+        }
+      }
+    }
+
+    const attachCenter = new THREE.Vector3()
+      .add(attachFaceVerts[0])
+      .add(attachFaceVerts[1])
+      .add(attachFaceVerts[2])
+      .divideScalar(3);
+    // Offset vertices & center to match the actual beveled front plane of buildThickPolygonalPlate
+    if (effBevelFront > 0) {
+      attachCenter.addScaledVector(attachFaceNormal, -effBevelFront);
+      attachFaceVerts = [
+        attachFaceVerts[0].clone().addScaledVector(attachFaceNormal, -effBevelFront),
+        attachFaceVerts[1].clone().addScaledVector(attachFaceNormal, -effBevelFront),
+        attachFaceVerts[2].clone().addScaledVector(attachFaceNormal, -effBevelFront),
+      ];
+    }
+
     const xs = [v0.x, v1.x, v2.x];
     const ys = [v0.y, v1.y, v2.y];
     const widthCm = Math.round((Math.max(...xs) - Math.min(...xs)) * 100);
     const heightCm = Math.round((Math.max(...ys) - Math.min(...ys)) * 100);
+    const inclinationDeg = Math.round(
+      THREE.MathUtils.radToDeg(
+        Math.acos(THREE.MathUtils.clamp(Math.abs(attachFaceNormal.z), 0, 1))
+      ) * 10
+    ) / 10;
+
+    let subFacets: Array<[THREE.Vector3, THREE.Vector3, THREE.Vector3]> | undefined;
+    if (geometry.foldComplexity >= 2) {
+      const apexBiasX = (rhythmNoise(i, 19) - 0.5) * 0.1 * asym;
+      const apexBiasY = (rhythmNoise(i, 23) - 0.5) * 0.08 * asym;
+      const apexPeakZ = depthM * (0.28 + 0.35 * angleFactor);
+      const apex = new THREE.Vector3()
+        .add(v0)
+        .add(v1)
+        .add(v2)
+        .divideScalar(3);
+      apex.x += apexBiasX;
+      apex.y += apexBiasY;
+      apex.z += apexPeakZ;
+      subFacets = [
+        [v0.clone(), v1.clone(), apex.clone()],
+        [v1.clone(), v2.clone(), apex.clone()],
+        [v2.clone(), v0.clone(), apex.clone()],
+      ];
+    }
 
     panels.push({
       index: i,
       geometry: panelGeo,
       centroid: triCentroid,
       normal: faceNormal,
+      faceCenter: attachCenter,
+      faceNormal: attachFaceNormal,
+      faceVertices: attachFaceVerts,
+      rawVertices: [v0.clone(), v1.clone(), v2.clone()],
+      subFacets,
+      plateThicknessM: plateThick,
+      inclinationDeg,
       widthCm,
       heightCm,
       areaM2: totalArea,
@@ -362,15 +466,25 @@ export function generateCountertop(config: FurnitureConfig): GeneratedCountertop
     extrudeGeo.rotateX(Math.PI / 2);
     extrudeGeo.translate(0, topY - bevelM, 0);
     extrudeGeo.computeVertexNormals();
-    extrudeGeo.computeBoundingBox();
+    const mappedGeo = applyWorldBoxUVsAndTangents(extrudeGeo);
+
+    const hexPtsMm: Array<{ x: number; z: number }> = [];
+    for (let i = 0; i < 6; i++) {
+      const angle = (i / 6) * Math.PI * 2;
+      hexPtsMm.push({
+        x: Math.round(Math.cos(angle) * rx * 1000),
+        z: Math.round(Math.sin(angle) * rz * 1000),
+      });
+    }
 
     return {
-      geometry: extrudeGeo,
+      geometry: mappedGeo,
       widthM: halfW * 2,
       depthM: rz * 2,
       thicknessM: T,
       topY,
       frontZ: rz,
+      outline2DMm: hexPtsMm,
     };
   }
 
@@ -398,15 +512,25 @@ export function generateCountertop(config: FurnitureConfig): GeneratedCountertop
     extrudeGeo.rotateX(Math.PI / 2);
     extrudeGeo.translate(0, topY - bevelM, 0);
     extrudeGeo.computeVertexNormals();
-    extrudeGeo.computeBoundingBox();
+    const mappedGeo = applyWorldBoxUVsAndTangents(extrudeGeo);
 
     return {
-      geometry: extrudeGeo,
+      geometry: mappedGeo,
       widthM: halfW * 2,
       depthM: frontZ - backZ,
       thicknessM: T,
       topY,
       frontZ,
+      outline2DMm: [
+        { x: Math.round((-halfW + cornerCutX) * 1000), z: Math.round(backZ * 1000) },
+        { x: Math.round((halfW - cornerCutX) * 1000), z: Math.round(backZ * 1000) },
+        { x: Math.round(halfW * 1000), z: Math.round((backZ + cornerCutZ) * 1000) },
+        { x: Math.round(halfW * 1000), z: Math.round((frontZ - cornerCutZ) * 1000) },
+        { x: Math.round((halfW - cornerCutX) * 1000), z: Math.round(frontZ * 1000) },
+        { x: Math.round((-halfW + cornerCutX) * 1000), z: Math.round(frontZ * 1000) },
+        { x: Math.round(-halfW * 1000), z: Math.round((frontZ - cornerCutZ) * 1000) },
+        { x: Math.round(-halfW * 1000), z: Math.round((backZ + cornerCutZ) * 1000) },
+      ],
     };
   }
 
@@ -433,15 +557,22 @@ export function generateCountertop(config: FurnitureConfig): GeneratedCountertop
     extrudeGeo.rotateX(Math.PI / 2);
     extrudeGeo.translate(0, topY - bevelM, 0);
     extrudeGeo.computeVertexNormals();
-    extrudeGeo.computeBoundingBox();
+    const mappedGeo = applyWorldBoxUVsAndTangents(extrudeGeo);
 
     return {
-      geometry: extrudeGeo,
+      geometry: mappedGeo,
       widthM: halfW * 2,
       depthM: peakZ - backZ,
       thicknessM: T,
       topY,
       frontZ: peakZ,
+      outline2DMm: [
+        { x: Math.round(-halfW * 1000), z: Math.round(backZ * 1000) },
+        { x: Math.round(halfW * 1000), z: Math.round(backZ * 1000) },
+        { x: Math.round(halfW * 1000), z: Math.round((frontZ - 0.03) * 1000) },
+        { x: Math.round(peakX * 1000), z: Math.round(peakZ * 1000) },
+        { x: Math.round(-halfW * 1000), z: Math.round((frontZ - 0.02) * 1000) },
+      ],
     };
   }
 
@@ -490,15 +621,21 @@ export function generateCountertop(config: FurnitureConfig): GeneratedCountertop
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.computeVertexNormals();
-    geo.computeBoundingBox();
+    const mappedGeo = applyWorldBoxUVsAndTangents(geo);
 
     return {
-      geometry: geo,
+      geometry: mappedGeo,
       widthM: halfW * 2,
       depthM: frontZ - backZ,
       thicknessM: T,
       topY,
       frontZ,
+      outline2DMm: [
+        { x: Math.round(-halfW * 1000), z: Math.round(backZ * 1000) },
+        { x: Math.round(halfW * 1000), z: Math.round(backZ * 1000) },
+        { x: Math.round(halfW * 1000), z: Math.round(frontZ * 1000) },
+        { x: Math.round(-halfW * 1000), z: Math.round(frontZ * 1000) },
+      ],
     };
   }
 
@@ -519,15 +656,21 @@ export function generateCountertop(config: FurnitureConfig): GeneratedCountertop
   geo.rotateX(Math.PI / 2);
   geo.translate(0, topY - bevelM, 0);
   geo.computeVertexNormals();
-  geo.computeBoundingBox();
+  const mappedGeo = applyWorldBoxUVsAndTangents(geo);
 
   return {
-    geometry: geo,
+    geometry: mappedGeo,
     widthM: halfW * 2,
     depthM: frontZ - backZ,
     thicknessM: T,
     topY,
     frontZ,
+    outline2DMm: [
+      { x: Math.round(-halfW * 1000), z: Math.round(backZ * 1000) },
+      { x: Math.round(halfW * 1000), z: Math.round(backZ * 1000) },
+      { x: Math.round(halfW * 1000), z: Math.round(frontZ * 1000) },
+      { x: Math.round(-halfW * 1000), z: Math.round(frontZ * 1000) },
+    ],
   };
 }
 
@@ -567,6 +710,8 @@ export function generateSidePanels(config: FurnitureConfig): GeneratedSidePanel[
       const xBotLeg = sign * (W / 2 - 0.04 - Math.sin(wingTilt) * 0.18);
 
       let geo: THREE.BufferGeometry;
+      let faceVerts: THREE.Vector3[] = [];
+      let supportsBranding = false;
 
       if (legStyle === 'truss') {
         // Industrial exposed geometric V-truss leg frame
@@ -632,12 +777,42 @@ export function generateSidePanels(config: FurnitureConfig): GeneratedSidePanel[
                 new THREE.Vector3(xTopLeg, yTop, zFront * 0.92),
               ];
         geo = buildThickPolygonalPlate(quad, 0.034, bevelM, gapM * 0.4);
+        faceVerts = quad;
+        supportsBranding = true;
       }
+
+      const defaultNormal = new THREE.Vector3(sign, 0, 0);
+      let faceNormal = defaultNormal;
+      const faceCenter = new THREE.Vector3(xOuter, yTop / 2, 0);
+      if (faceVerts.length >= 3) {
+        const se1 = new THREE.Vector3().subVectors(faceVerts[1], faceVerts[0]);
+        const se2 = new THREE.Vector3().subVectors(faceVerts[2], faceVerts[0]);
+        faceNormal = new THREE.Vector3().crossVectors(se1, se2).normalize();
+        const effBevelLeg = Math.max(0, Math.min(bevelM, 0.034 * 0.4));
+        faceCenter.set(0, 0, 0);
+        for (const v of faceVerts) faceCenter.add(v);
+        faceCenter.divideScalar(faceVerts.length);
+        if (effBevelLeg > 0) {
+          faceCenter.addScaledVector(faceNormal, -effBevelLeg);
+          faceVerts = faceVerts.map((v) =>
+            v.clone().addScaledVector(faceNormal, -effBevelLeg)
+          );
+        }
+      }
+
+      const deskLegThick =
+        legStyle === 'truss' ? 0.036 : legStyle === 'cyber' ? 0.032 : 0.034;
 
       return {
         geometry: geo,
         center: new THREE.Vector3(xOuter, yTop / 2, 0),
         side,
+        faceCenter,
+        faceNormal,
+        faceVertices: faceVerts,
+        plateThicknessM: deskLegThick,
+        inclinationDeg: Math.round(geometry.sidePanelAngleDeg * 10) / 10,
+        supportsBranding,
       };
     };
 
@@ -650,6 +825,7 @@ export function generateSidePanels(config: FurnitureConfig): GeneratedSidePanel[
     const xTaper = sign * (W / 2 - Math.sin(wingTilt) * (yTop - yBot) * 0.35);
 
     let geo: THREE.BufferGeometry;
+    let faceVerts: THREE.Vector3[] = [];
 
     if (geometry.sidePanelShape === 'faceted') {
       const midY = yBot + (yTop - yBot) * 0.48;
@@ -681,6 +857,8 @@ export function generateSidePanels(config: FurnitureConfig): GeneratedSidePanel[
         buildThickPolygonalPlate(tri, plateThick, bevelM, gapM * 0.5)
       );
       geo = mergeFlatGeometries(plates);
+      // Largest flat sub-facet on faceted side panel (top or back facet)
+      faceVerts = tris[0];
     } else if (geometry.sidePanelShape === 'angular' || geometry.sidePanelShape === 'tapered') {
       const zBotFront =
         geometry.sidePanelShape === 'tapered' ? zFront - 0.12 : zFront + 0.02;
@@ -705,6 +883,7 @@ export function generateSidePanels(config: FurnitureConfig): GeneratedSidePanel[
             ];
 
       geo = buildThickPolygonalPlate(quad, plateThick, bevelM, gapM * 0.6);
+      faceVerts = quad;
     } else {
       const quad =
         side === 'left'
@@ -721,12 +900,33 @@ export function generateSidePanels(config: FurnitureConfig): GeneratedSidePanel[
               new THREE.Vector3(xOuter, yTop, zFront),
             ];
       geo = buildThickPolygonalPlate(quad, plateThick, bevelM, gapM * 0.6);
+      faceVerts = quad;
+    }
+
+    const effBevelSide = Math.max(0, Math.min(bevelM, Math.min(plateThick * 0.4, 0.018)));
+    const se1 = new THREE.Vector3().subVectors(faceVerts[1], faceVerts[0]);
+    const se2 = new THREE.Vector3().subVectors(faceVerts[2], faceVerts[0]);
+    const faceNormal = new THREE.Vector3().crossVectors(se1, se2).normalize();
+    const faceCenter = new THREE.Vector3();
+    for (const v of faceVerts) faceCenter.add(v);
+    faceCenter.divideScalar(faceVerts.length);
+    if (effBevelSide > 0) {
+      faceCenter.addScaledVector(faceNormal, -effBevelSide);
+      faceVerts = faceVerts.map((v) =>
+        v.clone().addScaledVector(faceNormal, -effBevelSide)
+      );
     }
 
     return {
       geometry: geo,
       center: new THREE.Vector3(xOuter, (yBot + yTop) / 2, (zBack + zFront) / 2),
       side,
+      faceCenter,
+      faceNormal,
+      faceVertices: faceVerts,
+      plateThicknessM: plateThick,
+      inclinationDeg: Math.round(geometry.sidePanelAngleDeg * 10) / 10,
+      supportsBranding: true,
     };
   };
 

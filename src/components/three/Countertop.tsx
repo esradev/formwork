@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Edges } from '@react-three/drei';
+import { getSurfaceMeshName } from '@/src/lib/branding/surfaceResolver';
 import {
   GeneratedCountertop,
   resolveStructureStyle,
@@ -13,6 +14,7 @@ interface CountertopProps {
   config: FurnitureConfig;
   selectedPart: SelectedPart;
   hoveredPart: SelectedPart;
+  isPickMode?: boolean;
   explodedView: number;
   onSelect: (id: 'countertop') => void;
   onHover: (id: 'countertop' | null) => void;
@@ -23,6 +25,7 @@ export function Countertop({
   config,
   selectedPart,
   hoveredPart,
+  isPickMode = false,
   explodedView,
   onSelect,
   onHover,
@@ -48,32 +51,40 @@ export function Countertop({
   return (
     <group name="countertop-assembly" position={[0, liftY, 0]}>
       <mesh
+        name={getSurfaceMeshName('countertop')}
         geometry={generated.geometry}
         material={material}
         castShadow={!config.materials.countertop.transparent}
         receiveShadow
         renderOrder={config.materials.countertop.transparent ? 2 : 0}
         onClick={(e) => {
+          if (e.delta > 6) return;
           e.stopPropagation();
           onSelect('countertop');
         }}
         onPointerOver={(e) => {
+          if (e.pointerType === 'touch') return;
           e.stopPropagation();
-          document.body.style.cursor = 'pointer';
+          document.body.style.cursor = isPickMode ? 'crosshair' : 'pointer';
           onHover('countertop');
         }}
         onPointerOut={(e) => {
+          if (e.pointerType === 'touch') return;
           e.stopPropagation();
           document.body.style.cursor = 'auto';
           onHover(null);
         }}
       >
-        {(isSelected || isHovered || config.materials.countertop.transparent) && (
+        {(isSelected || isHovered || isPickMode || config.materials.countertop.transparent) && (
           <Edges
             threshold={15}
             scale={1.002}
             color={
-              isSelected
+              isPickMode
+                ? isHovered
+                  ? '#38BDF8'
+                  : '#7DD3FC'
+                : isSelected
                 ? '#D9A66C'
                 : isHovered
                 ? '#F5F5F5'

@@ -1,6 +1,7 @@
 import { Slider } from '@/src/components/ui/Slider';
 import { useTranslation } from '@/src/i18n/useTranslation';
 import { resolveStructureStyle } from '@/src/lib/geometry/polygonGenerator';
+import { formatCmValue } from '@/src/lib/units';
 import { useConfiguratorStore } from '@/src/store/configuratorStore';
 
 export function DimensionsPanel() {
@@ -12,10 +13,7 @@ export function DimensionsPanel() {
 
   const structureStyle = resolveStructureStyle(config);
 
-  const fmt = (cm: number) =>
-    unit === 'mm'
-      ? `${Math.round(cm * 10)} ${t.units.mm}`
-      : `${cm} ${t.units.cm}`;
+  const fmt = (cm: number) => formatCmValue(cm, unit, t.units);
 
   const setDim = (key: keyof typeof dimensions, value: number) => {
     updateConfig((draft) => {

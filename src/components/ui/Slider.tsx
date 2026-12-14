@@ -22,8 +22,8 @@ export function Slider({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="text-[#A1A1AA] truncate">{label}</span>
-        <span className="font-mono-tabular text-[#F5F5F5] shrink-0">
+        <span className="text-[var(--text-secondary)] truncate">{label}</span>
+        <span className="font-mono-tabular text-[var(--text-primary)] shrink-0">
           {displayValue ?? `${value}${unit ? ` ${unit}` : ''}`}
         </span>
       </div>

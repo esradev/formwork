@@ -69,25 +69,25 @@ export function AccordionSection({
   }, [isOpen]);
 
   return (
-    <div className="border-b border-[#353A40]">
+    <div className="border-b border-[var(--border-default)]">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={isOpen}
-        className="w-full flex items-center justify-between gap-2 px-4 py-3 text-start hover:bg-[#22262A]/60 transition-colors"
+        className="w-full flex items-center justify-between gap-2 px-4 py-3 text-start hover:bg-[var(--bg-card-hover)] transition-colors"
       >
-        <span className="font-display text-[13px] font-semibold tracking-wide text-[#F5F5F5] truncate">
+        <span className="font-display text-[13px] font-semibold tracking-wide text-[var(--text-primary)] truncate">
           {title}
         </span>
         <div className="flex items-center gap-2 shrink-0">
           {summary && !isOpen && (
-            <span className="text-[11px] font-mono-tabular text-[#A1A1AA]">
+            <span className="text-[11px] font-mono-tabular text-[var(--text-secondary)]">
               {summary}
             </span>
           )}
           <ChevronDown
-            className={`w-4 h-4 text-[#A1A1AA] transition-transform duration-200 ${
-              isOpen ? 'rotate-180 text-[#D9A66C]' : ''
+            className={`w-4 h-4 text-[var(--text-secondary)] transition-transform duration-200 ${
+              isOpen ? 'rotate-180 text-[var(--accent)]' : ''
             }`}
           />
         </div>

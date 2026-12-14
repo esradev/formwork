@@ -1,6 +1,8 @@
 import {
   Box,
   Compass,
+  Expand,
+  Focus,
   Grid3x3,
   Layers,
   RotateCcw,
@@ -18,6 +20,8 @@ export function Toolbar() {
   const showDimensions = useConfiguratorStore((s) => s.showDimensions);
   const studioTheme = useConfiguratorStore((s) => s.studioTheme);
   const explodedView = useConfiguratorStore((s) => s.explodedView);
+  const cameraFramingMode = useConfiguratorStore((s) => s.cameraFramingMode);
+  const envEnabled = useConfiguratorStore((s) => s.environment.enabled);
 
   const triggerCameraPreset = useConfiguratorStore((s) => s.triggerCameraPreset);
   const setProjectionMode = useConfiguratorStore((s) => s.setProjectionMode);
@@ -25,6 +29,8 @@ export function Toolbar() {
   const toggleDimensions = useConfiguratorStore((s) => s.toggleDimensions);
   const toggleStudioTheme = useConfiguratorStore((s) => s.toggleStudioTheme);
   const setExplodedView = useConfiguratorStore((s) => s.setExplodedView);
+  const fitEntireScene = useConfiguratorStore((s) => s.fitEntireScene);
+  const focusFurnitureOnly = useConfiguratorStore((s) => s.focusFurnitureOnly);
 
   const { t } = useTranslation();
 
@@ -33,12 +39,15 @@ export function Toolbar() {
     { id: 'front', label: t.toolbar.front },
     { id: 'side', label: t.toolbar.side },
     { id: 'top', label: t.toolbar.top },
+    ...(envEnabled
+      ? [{ id: 'room-overview' as CameraPreset, label: t.environmentPanel.camRoomOverview }]
+      : []),
   ];
 
   return (
-    <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 bg-[#1B1E21]/95 border border-[#353A40] rounded-md px-2 py-1.5 shadow-lg">
+    <div className="pointer-events-auto max-w-full overflow-x-auto no-scrollbar flex items-center gap-1 md:gap-1.5 bg-[var(--bg-overlay)] backdrop-blur-xs border border-[var(--border-default)] rounded-lg md:rounded-md px-1.5 md:px-2 py-1 md:py-1.5 shadow-lg">
       {/* Camera View Presets */}
-      <div className="flex items-center gap-0.5 pe-1.5 border-e border-[#353A40]">
+      <div className="flex items-center gap-0.5 pe-1 md:pe-1.5 border-e border-[var(--border-default)] shrink-0">
         {CAMERA_VIEWS.map((view) => {
           const active = cameraPreset === view.id;
           return (
@@ -46,10 +55,11 @@ export function Toolbar() {
               key={view.id}
               type="button"
               onClick={() => triggerCameraPreset(view.id)}
-              className={`px-2.5 py-1 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
+              title={view.label}
+              className={`px-2 md:px-2.5 py-1.5 md:py-1 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
                 active
-                  ? 'bg-[#D9A66C] text-[#111315] font-semibold'
-                  : 'text-[#A1A1AA] hover:text-[#F5F5F5] hover:bg-[#22262A]'
+                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-semibold'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
               }`}
             >
               {view.label}
@@ -58,14 +68,58 @@ export function Toolbar() {
         })}
         <button
           type="button"
-          onClick={() => triggerCameraPreset('perspective')}
+          onClick={() => triggerCameraPreset(envEnabled ? 'room-overview' : 'perspective')}
           title={t.toolbar.resetCamera}
           aria-label={t.toolbar.resetCamera}
-          className="p-1.5 text-[#A1A1AA] hover:text-[#F5F5F5] hover:bg-[#22262A] rounded-sm transition-colors"
+          className="p-2 md:p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] rounded-sm transition-colors shrink-0"
         >
           <RotateCcw className="w-3.5 h-3.5" />
         </button>
       </div>
+
+      {/* Fit Scene / Furniture Only Framing Toggle */}
+      <button
+        type="button"
+        onClick={() =>
+          cameraFramingMode === 'scene' ? focusFurnitureOnly() : fitEntireScene()
+        }
+        title={t.toolbar.toggleFraming}
+        aria-label={t.toolbar.toggleFraming}
+        className={`inline-flex items-center gap-1.5 p-2 md:px-2.5 md:py-1 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
+          cameraFramingMode === 'scene'
+            ? 'bg-[var(--bg-active)] text-[var(--accent)] border border-[var(--accent-border)]'
+            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
+        }`}
+      >
+        {cameraFramingMode === 'scene' ? (
+          <Expand className="w-3.5 h-3.5" />
+        ) : (
+          <Focus className="w-3.5 h-3.5" />
+        )}
+        <span className="hidden lg:inline">
+          {cameraFramingMode === 'scene'
+            ? envEnabled
+              ? t.environmentPanel.showEntireRoom
+              : t.toolbar.fitScene
+            : t.toolbar.furnitureView}
+        </span>
+      </button>
+
+      {/* Dimensions Toggle */}
+      <button
+        type="button"
+        onClick={toggleDimensions}
+        title={t.toolbar.toggleDims}
+        aria-label={t.toolbar.toggleDims}
+        className={`inline-flex items-center gap-1.5 p-2 md:px-2.5 md:py-1 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
+          showDimensions
+            ? 'bg-[var(--bg-active)] text-[var(--accent)] border border-[var(--accent-border)]'
+            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
+        }`}
+      >
+        <Ruler className="w-3.5 h-3.5" />
+        <span className="hidden lg:inline">{t.toolbar.dims}</span>
+      </button>
 
       {/* Projection Toggle (Perspective / Orthographic) */}
       <button
@@ -76,10 +130,11 @@ export function Toolbar() {
           )
         }
         title={t.toolbar.toggleProjection}
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
+        aria-label={t.toolbar.toggleProjection}
+        className={`hidden sm:inline-flex items-center gap-1.5 p-2 md:px-2.5 md:py-1 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
           projectionMode === 'orthographic'
-            ? 'bg-[#D9A66C]/20 text-[#D9A66C] border border-[#D9A66C]/50'
-            : 'text-[#A1A1AA] hover:text-[#F5F5F5] hover:bg-[#22262A]'
+            ? 'bg-[var(--bg-active)] text-[var(--accent)] border border-[var(--accent-border)]'
+            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
         }`}
       >
         {projectionMode === 'perspective' ? (
@@ -87,7 +142,7 @@ export function Toolbar() {
         ) : (
           <Box className="w-3.5 h-3.5" />
         )}
-        <span className="hidden sm:inline">
+        <span className="hidden md:inline">
           {projectionMode === 'perspective' ? t.toolbar.persp : t.toolbar.ortho}
         </span>
       </button>
@@ -97,29 +152,15 @@ export function Toolbar() {
         type="button"
         onClick={toggleGrid}
         title={t.toolbar.toggleGrid}
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
+        aria-label={t.toolbar.toggleGrid}
+        className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
           showGrid
-            ? 'bg-[#22262A] text-[#F5F5F5] border border-[#4B525A]'
-            : 'text-[#A1A1AA] hover:text-[#F5F5F5] hover:bg-[#22262A]'
+            ? 'bg-[var(--bg-secondary)] text-[var(--text-primary)] border border-[var(--border-strong)]'
+            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
         }`}
       >
         <Grid3x3 className="w-3.5 h-3.5" />
-        <span className="hidden md:inline">{t.toolbar.grid}</span>
-      </button>
-
-      {/* Dimensions Toggle */}
-      <button
-        type="button"
-        onClick={toggleDimensions}
-        title={t.toolbar.toggleDims}
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
-          showDimensions
-            ? 'bg-[#22262A] text-[#D9A66C] border border-[#D9A66C]/40'
-            : 'text-[#A1A1AA] hover:text-[#F5F5F5] hover:bg-[#22262A]'
-        }`}
-      >
-        <Ruler className="w-3.5 h-3.5" />
-        <span className="hidden md:inline">{t.toolbar.dims}</span>
+        <span className="hidden lg:inline">{t.toolbar.grid}</span>
       </button>
 
       {/* Studio Lighting Theme Toggle */}
@@ -127,10 +168,11 @@ export function Toolbar() {
         type="button"
         onClick={toggleStudioTheme}
         title={t.toolbar.toggleTheme}
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
+        aria-label={t.toolbar.toggleTheme}
+        className={`hidden sm:inline-flex items-center gap-1.5 p-2 md:px-2.5 md:py-1 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
           studioTheme === 'warm-showroom'
-            ? 'bg-[#22262A] text-[#D9A66C] border border-[#D9A66C]/40'
-            : 'text-[#A1A1AA] hover:text-[#F5F5F5] hover:bg-[#22262A]'
+            ? 'bg-[var(--bg-active)] text-[var(--accent)] border border-[var(--accent-border)]'
+            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
         }`}
       >
         <SunMedium className="w-3.5 h-3.5" />
@@ -144,10 +186,11 @@ export function Toolbar() {
         type="button"
         onClick={() => setExplodedView(explodedView > 0.1 ? 0 : 1)}
         title={t.toolbar.toggleExplode}
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
+        aria-label={t.toolbar.toggleExplode}
+        className={`inline-flex items-center gap-1.5 p-2 md:px-2.5 md:py-1 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
           explodedView > 0.1
-            ? 'bg-[#D9A66C]/20 text-[#D9A66C] border border-[#D9A66C]/50'
-            : 'text-[#A1A1AA] hover:text-[#F5F5F5] hover:bg-[#22262A]'
+            ? 'bg-[var(--bg-active)] text-[var(--accent)] border border-[var(--accent-border)]'
+            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
         }`}
       >
         <Layers className="w-3.5 h-3.5" />

@@ -48,67 +48,69 @@ export function SavedDesignsModal() {
     language === 'fa' ? 'fa-IR' : language === 'ar' ? 'ar-AE' : 'en-US';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-      <div className="w-full max-w-xl bg-[#1B1E21] border border-[#353A40] rounded-md shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#353A40]">
-          <div>
-            <h2 className="font-display text-base font-semibold text-[#F5F5F5]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-modal-backdrop)] backdrop-blur-xs p-2.5 sm:p-4">
+      <div className="w-full max-w-xl bg-[var(--bg-sidebar)] border border-[var(--border-default)] rounded-md shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[var(--border-default)]">
+          <div className="min-w-0">
+            <h2 className="font-display text-sm sm:text-base font-semibold text-[var(--text-primary)]">
               {t.savedModal.title}
             </h2>
-            <p className="text-xs text-[#A1A1AA]">{t.savedModal.subtitle}</p>
+            <p className="text-xs text-[var(--text-secondary)]">
+              {t.savedModal.subtitle}
+            </p>
           </div>
           <button
             type="button"
             onClick={() => setOpen(false)}
             aria-label={t.savedModal.close}
-            className="p-1.5 text-[#A1A1AA] hover:text-[#F5F5F5] rounded hover:bg-[#22262A]"
+            className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded hover:bg-[var(--bg-card-hover)] shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Save Current Configuration */}
-        <div className="p-5 border-b border-[#353A40] bg-[#22262A]/50 space-y-2.5">
-          <label className="block text-xs font-medium text-[#A1A1AA]">
+        <div className="p-4 sm:p-5 border-b border-[var(--border-default)] bg-[var(--bg-secondary)] space-y-2.5">
+          <label className="block text-xs font-medium text-[var(--text-secondary)]">
             {t.savedModal.saveAs}
           </label>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
             <input
               type="text"
               value={nameInput}
               onChange={(e) => setNameInput(e.target.value)}
               placeholder={t.savedModal.projectNamePlaceholder}
-              className="flex-1 bg-[#111315] border border-[#353A40] rounded px-3 py-2 text-xs text-[#F5F5F5] focus:border-[#D9A66C] focus:outline-none"
+              className="flex-1 min-w-0 bg-[var(--bg-input)] border border-[var(--border-input)] rounded px-3 py-2 text-xs text-[var(--text-input)] focus:border-[var(--border-input-focus)] focus:outline-none"
             />
             <button
               type="button"
               onClick={handleSave}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#D9A66C] text-[#111315] rounded hover:bg-[#E4B67F] transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] rounded hover:bg-[var(--accent-hover)] transition-colors whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               {t.savedModal.saveBtn}
             </button>
           </div>
-          {savedNotice && <p className="text-xs text-[#D9A66C]">{savedNotice}</p>}
+          {savedNotice && <p className="text-xs text-[var(--accent)]">{savedNotice}</p>}
         </div>
 
         {/* Saved Designs List */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-2">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-2">
           {savedDesigns.length === 0 ? (
-            <div className="text-center py-8 text-xs text-[#A1A1AA] border border-dashed border-[#353A40] rounded">
+            <div className="text-center py-8 text-xs text-[var(--text-secondary)] border border-dashed border-[var(--border-default)] rounded">
               {t.savedModal.emptyState}
             </div>
           ) : (
             savedDesigns.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between gap-3 p-3 rounded border border-[#353A40] bg-[#111315]/70 hover:border-[#4B525A] transition-colors"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 p-3 rounded border border-[var(--border-card)] bg-[var(--bg-card)] hover:border-[var(--border-strong)] transition-colors"
               >
                 <div className="min-w-0">
-                  <h4 className="text-xs font-semibold text-[#F5F5F5] truncate">
+                  <h4 className="text-xs font-semibold text-[var(--text-primary)] truncate">
                     {item.name}
                   </h4>
-                  <div className="flex items-center gap-2 text-[11px] text-[#A1A1AA] mt-0.5 font-mono-tabular">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--text-secondary)] mt-0.5 font-mono-tabular">
                     <span className="dir-ltr">
                       {item.config.dimensions.width}×{item.config.dimensions.height}×
                       {item.config.dimensions.depth} {t.units.cm}
@@ -117,6 +119,15 @@ export function SavedDesignsModal() {
                     <span>
                       {item.config.geometry.frontPanelCount} {t.savedModal.facetsLabel}
                     </span>
+                    {item.environment?.enabled && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-[var(--accent)] font-sans">
+                          {t.environmentPanel.presetNames[item.environment.presetId] ??
+                            item.environment.presetId}
+                        </span>
+                      </>
+                    )}
                     <span aria-hidden="true">·</span>
                     <span>{new Date(item.updatedAt).toLocaleDateString(dateLocale)}</span>
                   </div>
@@ -126,9 +137,9 @@ export function SavedDesignsModal() {
                   <button
                     type="button"
                     onClick={() => loadSavedDesign(item.id)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium bg-[#22262A] text-[#F5F5F5] border border-[#353A40] hover:border-[#D9A66C] rounded transition-colors"
+                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 px-3 py-2 sm:px-2.5 sm:py-1.5 text-[11px] font-medium bg-[var(--bg-secondary)] text-[var(--text-primary)] border border-[var(--border-default)] hover:border-[var(--accent-border)] rounded transition-colors"
                   >
-                    <FolderOpen className="w-3 h-3 text-[#D9A66C]" />
+                    <FolderOpen className="w-3 h-3 text-[var(--accent)]" />
                     {t.savedModal.load}
                   </button>
                   <button
@@ -136,7 +147,7 @@ export function SavedDesignsModal() {
                     onClick={() => duplicateDesign(item.id)}
                     title={t.savedModal.duplicate}
                     aria-label={t.savedModal.duplicate}
-                    className="p-1.5 text-[#A1A1AA] hover:text-[#F5F5F5] border border-[#353A40] rounded hover:bg-[#22262A]"
+                    className="p-2 sm:p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] rounded hover:bg-[var(--bg-card-hover)]"
                   >
                     <Copy className="w-3.5 h-3.5" />
                   </button>
@@ -145,7 +156,7 @@ export function SavedDesignsModal() {
                     onClick={() => deleteSavedDesign(item.id)}
                     title={t.savedModal.delete}
                     aria-label={t.savedModal.delete}
-                    className="p-1.5 text-[#A1A1AA] hover:text-red-400 border border-[#353A40] rounded hover:bg-[#22262A]"
+                    className="p-2 sm:p-1.5 text-[var(--text-secondary)] hover:text-[var(--danger)] border border-[var(--border-default)] rounded hover:bg-[var(--bg-card-hover)]"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -156,14 +167,14 @@ export function SavedDesignsModal() {
         </div>
 
         {/* Footer JSON Import */}
-        <div className="px-5 py-3.5 border-t border-[#353A40] flex items-center justify-between gap-3 bg-[#16181B]">
+        <div className="px-4 sm:px-5 py-3.5 border-t border-[var(--border-default)] flex items-center justify-between gap-3 bg-[var(--bg-secondary)]">
           <div>
             {importError && (
-              <span className="text-xs text-red-400">{importError}</span>
+              <span className="text-xs text-[var(--danger)]">{importError}</span>
             )}
           </div>
-          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#F5F5F5] bg-[#22262A] border border-[#353A40] hover:border-[#D9A66C] rounded cursor-pointer transition-colors">
-            <Upload className="w-3.5 h-3.5 text-[#D9A66C]" />
+          <label className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-medium text-[var(--text-primary)] bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--accent-border)] rounded cursor-pointer transition-colors">
+            <Upload className="w-3.5 h-3.5 text-[var(--accent)]" />
             <span>{t.savedModal.importJson}</span>
             <input
               type="file"

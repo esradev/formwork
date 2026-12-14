@@ -287,11 +287,11 @@ export function PresetThumbnail({ config }: PresetThumbnailProps) {
   return (
     <svg
       viewBox="0 0 160 96"
-      className="w-full h-24 bg-[#111315] rounded-sm border border-[#2C3137]"
+      className="w-full h-24 bg-[var(--bg-secondary)] rounded-sm border border-[var(--border-subtle)]"
       aria-hidden="true"
     >
       {/* Subtle studio floor ellipse */}
-      <ellipse cx="80" cy="78" rx="56" ry="12" fill="#181B1F" />
+      <ellipse cx="80" cy="78" rx="56" ry="12" fill="var(--border-subtle)" />
 
       {/* LED floor/plinth glow */}
       {svgData.ledLine && (

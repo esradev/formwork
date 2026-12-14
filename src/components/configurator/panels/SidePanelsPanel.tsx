@@ -19,7 +19,7 @@ export function SidePanelsPanel() {
   return (
     <div className="space-y-3.5">
       <div className="space-y-1.5">
-        <span className="block text-xs text-[#A1A1AA]">
+        <span className="block text-xs text-[var(--text-secondary)]">
           {t.sidePanelsPanel.wingProfile}
         </span>
         <div className="grid grid-cols-3 gap-1.5">
@@ -37,8 +37,8 @@ export function SidePanelsPanel() {
                 }
                 className={`py-1.5 px-2 text-[11px] font-medium rounded border transition-colors ${
                   active
-                    ? 'border-[#D9A66C] bg-[#D9A66C]/15 text-[#F5F5F5]'
-                    : 'border-[#353A40] bg-[#1B1E21] text-[#A1A1AA] hover:text-[#F5F5F5]'
+                    ? 'border-[var(--accent-border)] bg-[var(--bg-active)] text-[var(--text-primary)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {t.sidePanelsPanel.shapes[shape]}

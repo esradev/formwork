@@ -18,8 +18,10 @@ export function SegmentedControl<T extends string>({
 }: SegmentedControlProps<T>) {
   return (
     <div className="space-y-1.5">
-      {label && <span className="block text-xs text-[#A1A1AA]">{label}</span>}
-      <div className="grid grid-flow-col auto-cols-fr gap-1 p-1 bg-[#1B1E21] border border-[#353A40] rounded">
+      {label && (
+        <span className="block text-xs text-[var(--text-secondary)]">{label}</span>
+      )}
+      <div className="grid grid-flow-col auto-cols-fr gap-1 p-1 bg-[var(--bg-secondary)] border border-[var(--border-default)] rounded">
         {options.map((opt) => {
           const active = opt.value === value;
           return (
@@ -29,8 +31,8 @@ export function SegmentedControl<T extends string>({
               onClick={() => onChange(opt.value)}
               className={`px-2 py-1.5 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap truncate ${
                 active
-                  ? 'bg-[#D9A66C] text-[#111315] font-semibold'
-                  : 'text-[#A1A1AA] hover:text-[#F5F5F5]'
+                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-semibold'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
               }`}
             >
               {opt.label}

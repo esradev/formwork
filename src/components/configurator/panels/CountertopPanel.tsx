@@ -1,5 +1,6 @@
 import { Slider } from '@/src/components/ui/Slider';
 import { useTranslation } from '@/src/i18n/useTranslation';
+import { formatCmValue } from '@/src/lib/units';
 import { useConfiguratorStore } from '@/src/store/configuratorStore';
 import { CountertopProfile } from '@/src/types/furniture';
 
@@ -18,15 +19,12 @@ export function CountertopPanel() {
   const updateConfig = useConfiguratorStore((s) => s.updateConfig);
   const { t } = useTranslation();
 
-  const fmt = (cm: number) =>
-    unit === 'mm'
-      ? `${Math.round(cm * 10)} ${t.units.mm}`
-      : `${cm} ${t.units.cm}`;
+  const fmt = (cm: number) => formatCmValue(cm, unit, t.units);
 
   return (
     <div className="space-y-3.5">
       <div className="space-y-1.5">
-        <span className="block text-xs text-[#A1A1AA]">
+        <span className="block text-xs text-[var(--text-secondary)]">
           {t.countertopPanel.topProfile}
         </span>
         <div className="grid grid-cols-3 gap-1">
@@ -44,8 +42,8 @@ export function CountertopPanel() {
                 }
                 className={`py-1.5 px-1.5 text-[11px] font-medium rounded border transition-colors truncate ${
                   active
-                    ? 'border-[#D9A66C] bg-[#D9A66C]/15 text-[#F5F5F5]'
-                    : 'border-[#353A40] bg-[#1B1E21] text-[#A1A1AA] hover:text-[#F5F5F5]'
+                    ? 'border-[var(--accent-border)] bg-[var(--bg-active)] text-[var(--text-primary)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {t.countertopPanel.profiles[profile]}

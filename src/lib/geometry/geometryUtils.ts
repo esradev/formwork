@@ -22,7 +22,7 @@ export function computePolygonArea(vertices: THREE.Vector3[]): number {
 /**
  * Builds a watertight, flat-faceted solid polygonal metal plate from a 3D convex polygon
  * (oriented counter-clockwise looking against its outward face normal).
- * Supports architectural seam gaps and chamfered edge bevels with clean planar UVs.
+ * Supports architectural seam gaps, chamfered edge bevels, meter-scaled UVs, and vertex tangents for anisotropy.
  */
 export function buildThickPolygonalPlate(
   polygon: THREE.Vector3[],
@@ -48,8 +48,11 @@ export function buildThickPolygonalPlate(
     normal.set(0, 0, 1);
   }
 
-  // Build local orthonormal tangent frame for clean UVs
-  const worldUp = Math.abs(normal.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+  // Build local orthonormal tangent frame for clean meter-scaled UVs and anisotropic specular reflections
+  const worldUp =
+    Math.abs(normal.y) > 0.9
+      ? new THREE.Vector3(0, 0, 1)
+      : new THREE.Vector3(0, 1, 0);
   const tangent = new THREE.Vector3().crossVectors(worldUp, normal).normalize();
   const bitangent = new THREE.Vector3().crossVectors(normal, tangent).normalize();
 
@@ -93,6 +96,7 @@ export function buildThickPolygonalPlate(
 
   const positions: number[] = [];
   const uvs: number[] = [];
+  const tangents: number[] = [];
 
   const pushTri = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => {
     positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
@@ -108,6 +112,21 @@ export function buildThickPolygonalPlate(
       pb.dot(bitangent) + 0.5,
       pc.dot(tangent) + 0.5,
       pc.dot(bitangent) + 0.5
+    );
+
+    tangents.push(
+      tangent.x,
+      tangent.y,
+      tangent.z,
+      1,
+      tangent.x,
+      tangent.y,
+      tangent.z,
+      1,
+      tangent.x,
+      tangent.y,
+      tangent.z,
+      1
     );
   };
 
@@ -140,6 +159,7 @@ export function buildThickPolygonalPlate(
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute('tangent', new THREE.Float32BufferAttribute(tangents, 4));
   geometry.computeVertexNormals();
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
@@ -147,7 +167,69 @@ export function buildThickPolygonalPlate(
 }
 
 /**
- * Merges multiple non-indexed BufferGeometries that share position, normal, and uv attributes.
+ * Re-projects UVs in world meters and writes vertex tangents for box-like / extruded furniture surfaces
+ * so wood grain, brushed metal, and stone textures never stretch across wide countertops.
+ */
+export function applyWorldBoxUVsAndTangents(
+  sourceGeo: THREE.BufferGeometry
+): THREE.BufferGeometry {
+  const geo = sourceGeo.index ? sourceGeo.toNonIndexed() : sourceGeo;
+  if (!geo.attributes.normal) {
+    geo.computeVertexNormals();
+  }
+
+  const pos = geo.attributes.position;
+  const norm = geo.attributes.normal;
+  const count = pos.count;
+
+  const uvArr = new Float32Array(count * 2);
+  const tanArr = new Float32Array(count * 4);
+
+  for (let i = 0; i < count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+
+    const nx = norm.getX(i);
+    const ny = norm.getY(i);
+    const nz = norm.getZ(i);
+
+    if (Math.abs(ny) >= Math.abs(nx) && Math.abs(ny) >= Math.abs(nz)) {
+      // Top / bottom face: grain / brushed direction runs along width (X)
+      uvArr[i * 2] = x + 0.5;
+      uvArr[i * 2 + 1] = z + 0.5;
+      tanArr[i * 4] = 1;
+      tanArr[i * 4 + 1] = 0;
+      tanArr[i * 4 + 2] = 0;
+      tanArr[i * 4 + 3] = 1;
+    } else if (Math.abs(nx) > Math.abs(nz)) {
+      // Left / right edge
+      uvArr[i * 2] = z + 0.5;
+      uvArr[i * 2 + 1] = y + 0.5;
+      tanArr[i * 4] = 0;
+      tanArr[i * 4 + 1] = 0;
+      tanArr[i * 4 + 2] = 1;
+      tanArr[i * 4 + 3] = 1;
+    } else {
+      // Front / back edge
+      uvArr[i * 2] = x + 0.5;
+      uvArr[i * 2 + 1] = y + 0.5;
+      tanArr[i * 4] = 1;
+      tanArr[i * 4 + 1] = 0;
+      tanArr[i * 4 + 2] = 0;
+      tanArr[i * 4 + 3] = 1;
+    }
+  }
+
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+  geo.setAttribute('tangent', new THREE.BufferAttribute(tanArr, 4));
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+/**
+ * Merges multiple non-indexed BufferGeometries that share position, normal, uv, and tangent attributes.
  */
 export function mergeFlatGeometries(geos: THREE.BufferGeometry[]): THREE.BufferGeometry {
   if (geos.length === 0) return new THREE.BoxGeometry(0.01, 0.01, 0.01);
@@ -161,15 +243,25 @@ export function mergeFlatGeometries(geos: THREE.BufferGeometry[]): THREE.BufferG
   const posArr = new Float32Array(totalVerts * 3);
   const normArr = new Float32Array(totalVerts * 3);
   const uvArr = new Float32Array(totalVerts * 2);
+  const tanArr = new Float32Array(totalVerts * 4);
 
   let offset = 0;
   for (const g of geos) {
     const p = g.attributes.position;
     const n = g.attributes.normal;
     const u = g.attributes.uv;
+    const t = g.attributes.tangent;
     posArr.set(p.array as Float32Array, offset * 3);
     if (n) normArr.set(n.array as Float32Array, offset * 3);
     if (u) uvArr.set(u.array as Float32Array, offset * 2);
+    if (t) {
+      tanArr.set(t.array as Float32Array, offset * 4);
+    } else {
+      for (let v = 0; v < p.count; v++) {
+        tanArr[(offset + v) * 4] = 1;
+        tanArr[(offset + v) * 4 + 3] = 1;
+      }
+    }
     offset += p.count;
     g.dispose();
   }
@@ -178,6 +270,7 @@ export function mergeFlatGeometries(geos: THREE.BufferGeometry[]): THREE.BufferG
   merged.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
   merged.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
   merged.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+  merged.setAttribute('tangent', new THREE.BufferAttribute(tanArr, 4));
   merged.computeBoundingBox();
   merged.computeBoundingSphere();
   return merged;

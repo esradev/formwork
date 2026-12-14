@@ -1,3 +1,5 @@
+import { BrandingElement, CustomFontAsset } from './branding';
+
 export type ProductCategory =
   | 'reception-desk'
   | 'office-counter'
@@ -8,17 +10,54 @@ export type ProductCategory =
 
 export type PresetCategoryFilter = 'All' | 'Reception' | 'Retail' | 'Desk' | 'Table';
 
+export type MaterialCategory =
+  | 'metal'
+  | 'painted-metal'
+  | 'wood'
+  | 'stone'
+  | 'custom';
+
+export type MaterialBrowserFilter =
+  | 'all'
+  | 'metal'
+  | 'painted-metal'
+  | 'wood'
+  | 'stone'
+  | 'custom';
+
 export type MaterialPresetId =
+  // Bare & architectural metals
   | 'matte-black-metal'
+  | 'satin-black'
   | 'graphite-metal'
-  | 'matte-white-metal'
   | 'brushed-stainless'
+  | 'polished-stainless'
   | 'brushed-gold'
   | 'bronze-metal'
+  | 'copper-metal'
   | 'anodized-aluminum'
-  | 'dark-wood'
+  | 'gunmetal'
+  // Painted metals
+  | 'matte-white-metal'
+  | 'warm-ivory'
+  | 'architectural-beige'
+  | 'deep-forest-green'
+  | 'deep-navy'
+  | 'terracotta'
+  // Woods
   | 'natural-wood'
+  | 'dark-wood'
+  | 'smoked-oak'
+  | 'american-walnut'
+  | 'natural-ash'
+  | 'dark-wenge'
+  // Stones & Glass
+  | 'carrara-marble'
   | 'marble'
+  | 'black-granite'
+  | 'travertine'
+  | 'concrete'
+  | 'dark-engineered-stone'
   | 'tempered-glass'
   | 'custom';
 
@@ -27,18 +66,25 @@ export type TexturePattern =
   | 'brushed-metal'
   | 'powder-coat'
   | 'wood-grain'
-  | 'marble-vein';
+  | 'marble-vein'
+  | 'granite-speckle'
+  | 'travertine-pores'
+  | 'concrete-mineral';
 
 export interface MaterialSpec {
   id: MaterialPresetId;
   name: string;
+  category?: MaterialCategory;
   color: string;
   metalness: number;
   roughness: number;
   reflectivity: number;
   clearcoat: number;
+  clearcoatRoughness?: number;
   anisotropy: number;
   texture: TexturePattern;
+  textureScale?: number; // 0.4 - 3.0
+  textureIntensity?: number; // 0.0 - 2.0
   transparent?: boolean;
   opacity?: number;
 }
@@ -163,6 +209,10 @@ export interface FurnitureConfig {
     levelingFeetVisible: boolean;
     edgeChamferPolish: boolean;
   };
+
+  // Optional 3D Custom Logo & Branding Elements
+  branding?: BrandingElement[];
+  customFonts?: CustomFontAsset[];
 }
 
 export interface CalculatedMetrics {

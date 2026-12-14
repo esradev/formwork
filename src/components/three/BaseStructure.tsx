@@ -5,6 +5,7 @@ import {
   buildThickPolygonalPlate,
   mergeFlatGeometries,
 } from '@/src/lib/geometry/geometryUtils';
+import { getSurfaceMeshName } from '@/src/lib/branding/surfaceResolver';
 import { resolveStructureStyle } from '@/src/lib/geometry/polygonGenerator';
 import { SelectedPart } from '@/src/types/configurator';
 import { FurnitureConfig } from '@/src/types/furniture';
@@ -14,6 +15,7 @@ interface BaseStructureProps {
   config: FurnitureConfig;
   selectedPart: SelectedPart;
   hoveredPart: SelectedPart;
+  isPickMode?: boolean;
   explodedView: number;
   onSelect: (id: 'base' | 'core') => void;
   onHover: (id: 'base' | 'core' | null) => void;
@@ -23,6 +25,7 @@ export function BaseStructure({
   config,
   selectedPart,
   hoveredPart,
+  isPickMode = false,
   explodedView,
   onSelect,
   onHover,
@@ -197,15 +200,18 @@ export function BaseStructure({
             castShadow
             receiveShadow
             onClick={(e) => {
+              if (e.delta > 6) return;
               e.stopPropagation();
               onSelect('base');
             }}
             onPointerOver={(e) => {
+              if (e.pointerType === 'touch') return;
               e.stopPropagation();
               document.body.style.cursor = 'pointer';
               onHover('base');
             }}
             onPointerOut={(e) => {
+              if (e.pointerType === 'touch') return;
               e.stopPropagation();
               document.body.style.cursor = 'auto';
               onHover(null);
@@ -233,6 +239,7 @@ export function BaseStructure({
             castShadow
             receiveShadow
             onClick={(e) => {
+              if (e.delta > 6) return;
               e.stopPropagation();
               onSelect('base');
             }}
@@ -248,6 +255,7 @@ export function BaseStructure({
             castShadow
             receiveShadow
             onClick={(e) => {
+              if (e.delta > 6) return;
               e.stopPropagation();
               onSelect('core');
             }}
@@ -270,15 +278,18 @@ export function BaseStructure({
             castShadow
             receiveShadow
             onClick={(e) => {
+              if (e.delta > 6) return;
               e.stopPropagation();
               onSelect('base');
             }}
             onPointerOver={(e) => {
+              if (e.pointerType === 'touch') return;
               e.stopPropagation();
               document.body.style.cursor = 'pointer';
               onHover('base');
             }}
             onPointerOut={(e) => {
+              if (e.pointerType === 'touch') return;
               e.stopPropagation();
               document.body.style.cursor = 'auto';
               onHover(null);
@@ -311,6 +322,7 @@ export function BaseStructure({
           castShadow
           receiveShadow
           onClick={(e) => {
+            if (e.delta > 6) return;
             e.stopPropagation();
             onSelect('core');
           }}
@@ -329,15 +341,18 @@ export function BaseStructure({
               castShadow
               receiveShadow
               onClick={(e) => {
+                if (e.delta > 6) return;
                 e.stopPropagation();
                 onSelect('base');
               }}
               onPointerOver={(e) => {
+                if (e.pointerType === 'touch') return;
                 e.stopPropagation();
                 document.body.style.cursor = 'pointer';
                 onHover('base');
               }}
               onPointerOut={(e) => {
+                if (e.pointerType === 'touch') return;
                 e.stopPropagation();
                 document.body.style.cursor = 'auto';
                 onHover(null);
@@ -371,18 +386,30 @@ export function BaseStructure({
       <group name="open-legroom-desk-chassis">
         {/* Recessed Structural Frame & Apron Backing */}
         <mesh
+          name={getSurfaceMeshName('core')}
           position={[0, apronCenterY, D * 0.24]}
           material={coreMat}
           castShadow
           receiveShadow
           onClick={(e) => {
+            if (e.delta > 6) return;
             e.stopPropagation();
             onSelect('core');
           }}
         >
           <boxGeometry args={[W * 0.9, apronH, 0.032]} />
-          {(isCoreSelected || isCoreHovered) && (
-            <Edges color={isCoreSelected ? '#D9A66C' : '#F5F5F5'} />
+          {(isCoreSelected || isCoreHovered || isPickMode) && (
+            <Edges
+              color={
+                isPickMode
+                  ? isCoreHovered
+                    ? '#38BDF8'
+                    : '#7DD3FC'
+                  : isCoreSelected
+                  ? '#D9A66C'
+                  : '#F5F5F5'
+              }
+            />
           )}
         </mesh>
 
@@ -442,15 +469,18 @@ export function BaseStructure({
           castShadow
           receiveShadow
           onClick={(e) => {
+            if (e.delta > 6) return;
             e.stopPropagation();
             onSelect('base');
           }}
           onPointerOver={(e) => {
+            if (e.pointerType === 'touch') return;
             e.stopPropagation();
             document.body.style.cursor = 'pointer';
             onHover('base');
           }}
           onPointerOut={(e) => {
+            if (e.pointerType === 'touch') return;
             e.stopPropagation();
             document.body.style.cursor = 'auto';
             onHover(null);
@@ -475,15 +505,18 @@ export function BaseStructure({
       <group
         position={[0, 0, -explodedView * 0.16]}
         onClick={(e) => {
+          if (e.delta > 6) return;
           e.stopPropagation();
           onSelect('core');
         }}
         onPointerOver={(e) => {
+          if (e.pointerType === 'touch') return;
           e.stopPropagation();
           document.body.style.cursor = 'pointer';
           onHover('core');
         }}
         onPointerOut={(e) => {
+          if (e.pointerType === 'touch') return;
           e.stopPropagation();
           document.body.style.cursor = 'auto';
           onHover(null);
@@ -491,6 +524,7 @@ export function BaseStructure({
       >
         {/* Front Structural Backing Plate */}
         <mesh
+          name={getSurfaceMeshName('core')}
           position={[0, baseH + (facadeTop - baseH) / 2, coreFrontZ]}
           material={coreMat}
           castShadow
@@ -503,8 +537,18 @@ export function BaseStructure({
               0.036,
             ]}
           />
-          {(isCoreSelected || isCoreHovered) && (
-            <Edges color={isCoreSelected ? '#D9A66C' : '#F5F5F5'} />
+          {(isCoreSelected || isCoreHovered || isPickMode) && (
+            <Edges
+              color={
+                isPickMode
+                  ? isCoreHovered
+                    ? '#38BDF8'
+                    : '#7DD3FC'
+                  : isCoreSelected
+                  ? '#D9A66C'
+                  : '#F5F5F5'
+              }
+            />
           )}
         </mesh>
 

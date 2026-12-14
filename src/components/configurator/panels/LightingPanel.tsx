@@ -25,7 +25,7 @@ export function LightingPanel() {
   return (
     <div className="space-y-3.5">
       <label className="flex items-center justify-between gap-2 cursor-pointer">
-        <span className="text-xs font-medium text-[#F5F5F5]">
+        <span className="text-xs font-medium text-[var(--text-primary)]">
           {t.lightingPanel.integratedLed}
         </span>
         <button
@@ -39,11 +39,11 @@ export function LightingPanel() {
             })
           }
           className={`w-10 h-5 rounded-full transition-colors p-0.5 ${
-            led.enabled ? 'bg-[#D9A66C]' : 'bg-[#353A40]'
+            led.enabled ? 'bg-[var(--accent)]' : 'bg-[var(--border-strong)]'
           }`}
         >
           <span
-            className={`block w-4 h-4 rounded-full bg-[#111315] transition-transform ${
+            className={`block w-4 h-4 rounded-full bg-[var(--bg-sidebar)] transition-transform ${
               led.enabled
                 ? 'ltr:translate-x-5 rtl:-translate-x-5'
                 : 'translate-x-0'
@@ -55,7 +55,7 @@ export function LightingPanel() {
       {led.enabled && (
         <>
           <div className="space-y-1.5">
-            <span className="block text-xs text-[#A1A1AA]">
+            <span className="block text-xs text-[var(--text-secondary)]">
               {t.lightingPanel.ledPlacement}
             </span>
             <div className="grid grid-cols-2 gap-1.5">
@@ -73,8 +73,8 @@ export function LightingPanel() {
                     }
                     className={`py-1.5 px-2 text-[11px] font-medium rounded border transition-colors ${
                       active
-                        ? 'border-[#D9A66C] bg-[#D9A66C]/15 text-[#F5F5F5]'
-                        : 'border-[#353A40] bg-[#1B1E21] text-[#A1A1AA] hover:text-[#F5F5F5]'
+                        ? 'border-[var(--accent-border)] bg-[var(--bg-active)] text-[var(--text-primary)]'
+                        : 'border-[var(--border-default)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {t.lightingPanel.positions[pos]}
@@ -85,7 +85,7 @@ export function LightingPanel() {
           </div>
 
           <div className="space-y-1.5">
-            <span className="block text-xs text-[#A1A1AA]">
+            <span className="block text-xs text-[var(--text-secondary)]">
               {t.lightingPanel.colorTemp}
             </span>
             <div className="grid grid-cols-3 gap-1">
@@ -104,8 +104,8 @@ export function LightingPanel() {
                     }
                     className={`py-1.5 px-1.5 text-[11px] rounded border transition-colors truncate ${
                       active
-                        ? 'border-[#D9A66C] bg-[#D9A66C]/15 text-[#F5F5F5]'
-                        : 'border-[#353A40] bg-[#1B1E21] text-[#A1A1AA] hover:text-[#F5F5F5]'
+                        ? 'border-[var(--accent-border)] bg-[var(--bg-active)] text-[var(--text-primary)]'
+                        : 'border-[var(--border-default)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {temp.label}
